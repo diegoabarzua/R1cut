@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1B1815">
+<title>Estado de Ruta · Ruta 1</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root {
+  --bg:#1B1815; --surface:#221E19; --surface2:#2C2720; --border:#3A3327;
+  --text:#F3EEE4; --dim:#A89C89; --accent:#3E7259; --accent2:#57A17E;
+  --red:#D14A34; --yellow:#E4A73B; --green:#57A17E; --blue:#2F80ED;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);overflow:hidden}
+button,input,textarea,select{font:inherit}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+#app{height:100vh;height:100dvh;display:flex;flex-direction:column}
+header{padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border);flex:none}
+.eyebrow{font-size:10px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--accent2)}
+h1{font-size:18px;margin:3px 0 0} .subtitle{font-size:11px;color:var(--dim);margin:2px 0 0}
+#legend{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:8px 14px;background:var(--surface);border-bottom:1px solid var(--border);font-size:12px;flex:none}
+.legend-item{display:flex;align-items:center;gap:6px} .sw{width:11px;height:11px;border-radius:3px;border:1px solid rgba(255,255,255,.3)} .sw.red{background:var(--red)} .sw.yellow{background:var(--yellow)}
+#last-updated{margin-left:auto;font-size:10px;color:var(--dim)}
+#map-wrap{position:relative;flex:1;min-height:0} #map{height:100%;width:100%;background:#111}
+.map-btn{position:absolute;z-index:650;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:9px 11px;font-weight:800;font-size:12px;box-shadow:0 2px 10px rgba(0,0,0,.45);cursor:pointer}
+#refresh-btn{top:12px;right:12px} #locate-btn{top:55px;right:12px} #measure-btn{top:98px;right:12px}
+#measure-panel{display:none;position:absolute;z-index:700;left:12px;right:12px;top:12px;background:rgba(34,30,25,.96);border:1px solid var(--border);border-radius:12px;padding:10px;box-shadow:0 3px 15px rgba(0,0,0,.5)}
+#measure-panel.show{display:flex;align-items:center;gap:8px;flex-wrap:wrap} #measure-distance{font-weight:900;color:var(--accent2);margin-right:auto} .measure-help{font-size:11px;color:var(--dim);width:100%}
+.small-btn{border:1px solid var(--border);background:var(--surface2);color:var(--text);border-radius:8px;padding:7px 9px;font-weight:800;font-size:11px;cursor:pointer}
+#fab-add{position:absolute;z-index:650;right:14px;bottom:20px;border:0;border-radius:13px;background:var(--accent);color:#0d1410;padding:14px 17px;font-weight:900;font-size:14px;box-shadow:0 4px 15px rgba(0,0,0,.5);cursor:pointer}
+.placing-banner{display:none;position:absolute;z-index:700;left:12px;right:12px;top:12px;background:var(--accent2);color:#07130d;border-radius:10px;padding:10px 12px;font-weight:900;font-size:12px;align-items:center;justify-content:space-between}
+.placing-banner.show{display:flex} .placing-banner button{border:0;border-radius:7px;padding:6px 8px;background:rgba(0,0,0,.18);font-weight:900}
+.toast{position:absolute;z-index:2500;left:50%;bottom:20px;transform:translateX(-50%);background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;box-shadow:0 4px 16px rgba(0,0,0,.5);max-width:90%;text-align:center}
+.toast.show{opacity:1}
+.modal{display:none;position:fixed;z-index:2000;inset:0;background:rgba(0,0,0,.72);align-items:flex-end;justify-content:center}
+.modal.show{display:flex} .sheet{width:100%;max-width:520px;max-height:92vh;overflow:auto;background:var(--surface);border:1px solid var(--border);border-bottom:0;border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+@media(min-width:650px){.modal{align-items:center}.sheet{border-radius:16px;border-bottom:1px solid var(--border);max-height:88vh}}
+.sheet h2{margin:0 0 12px;font-size:16px} .field{margin-bottom:12px} .field label{display:block;font-size:11px;font-weight:800;color:var(--dim);margin:0 0 5px}
+.field input,.field textarea,.field select{width:100%;border:1px solid var(--border);border-radius:9px;background:var(--surface2);color:var(--text);padding:11px;font-size:16px}
+.field textarea{min-height:72px;resize:vertical} .actions{display:flex;gap:9px;margin-top:12px;flex-wrap:wrap} .btn{flex:1;min-width:110px;border:0;border-radius:9px;padding:11px;font-weight:900;cursor:pointer} .primary{background:var(--accent);color:#09140e} .secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border)} .danger{background:#88372d;color:white}
+.type-row{display:grid;grid-template-columns:1fr 1fr;gap:8px} .type-btn{border:2px solid var(--border);border-radius:10px;background:var(--surface2);color:var(--text);padding:11px 8px;font-weight:900;cursor:pointer} .type-btn.selected{border-color:var(--accent2);background:rgba(87,161,126,.12)} .dot{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.coord-box{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:var(--accent2);padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);line-height:1.5}
+.photo-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px} .photo-count{font-size:11px;color:var(--dim)} .photo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px} @media(max-width:390px){.photo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.photo-card{position:relative;aspect-ratio:4/3;border-radius:8px;overflow:hidden;border:1px solid var(--border);background:#111} .photo-card img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in} .photo-tools{position:absolute;left:3px;right:3px;bottom:3px;display:flex;gap:3px} .photo-tools button{flex:1;border:0;border-radius:5px;padding:5px 2px;font-size:10px;font-weight:900;background:rgba(0,0,0,.76);color:white}
+.popup-title{font-size:14px;font-weight:900;margin-bottom:4px} .popup-type{font-size:11px;font-weight:900;text-transform:uppercase;margin-bottom:5px} .popup-note{font-size:12px;line-height:1.4} .popup-coords{font-family:ui-monospace,SFMono-Regular,monospace;color:var(--accent2);font-size:10px;line-height:1.45;margin:6px 0} .popup-actions{display:flex;gap:5px;margin-top:8px} .popup-actions button{flex:1;border:0;border-radius:7px;padding:7px;font-size:11px;font-weight:900;cursor:pointer} .edit-btn{background:var(--accent);color:#07130d} .delete-btn{background:#8b3a31;color:white}
+.popup-photo-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:7px} .popup-photo-strip button{padding:0;border:1px solid var(--border);border-radius:6px;overflow:hidden;aspect-ratio:4/3;background:#111} .popup-photo-strip img{width:100%;height:100%;object-fit:cover;display:block}
+.custom-marker-icon{background:none;border:none} .marker-pin{width:34px;height:34px;border-radius:10px 10px 10px 2px;transform:rotate(-45deg);border:2px solid #f4eee4;box-shadow:0 2px 5px rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center} .marker-pin span{transform:rotate(45deg);font-size:11px;font-weight:1000;color:white;text-shadow:0 1px 2px #000}
+.user-location-dot{width:18px;height:18px;border-radius:50%;background:var(--blue);border:3px solid white;box-shadow:0 0 0 5px rgba(47,128,237,.24)} .user-location-icon{background:none;border:none}
+.lightbox{display:none;position:fixed;z-index:4000;inset:0;background:rgba(0,0,0,.95);align-items:center;justify-content:center;padding:16px} .lightbox.show{display:flex} .lightbox img{max-width:96vw;max-height:88vh;object-fit:contain} .lb-close,.lb-nav{position:absolute;border:1px solid rgba(255,255,255,.3);background:rgba(20,20,20,.75);color:white;border-radius:50%;font-size:23px;width:44px;height:44px} .lb-close{top:16px;right:16px} .lb-prev{left:12px;top:50%} .lb-next{right:12px;top:50%} #lb-count{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);background:rgba(20,20,20,.7);padding:6px 10px;border-radius:999px;font-size:12px}
+.route-ref-label{font-size:10px;font-weight:900;color:#fff;background:rgba(33,115,153,.88);border:1px solid rgba(255,255,255,.45);border-radius:7px;padding:4px 7px;white-space:nowrap}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--surface);color:var(--text)} .leaflet-popup-content{margin:12px;min-width:210px} .leaflet-control-layers{background:var(--surface);color:var(--text);border-color:var(--border)}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="eyebrow">Monitoreo compartido · Ruta 1</div>
+  <h1>Estado de Ruta</h1>
+  <p class="subtitle">45 cortes · eje principal Ruta 1 · datum km 199,580</p>
+</header>
+<div id="legend">
+  <div class="legend-item"><span class="sw red"></span>Corte total <span id="count-total">(0)</span></div>
+  <div class="legend-item"><span class="sw yellow"></span>Corte parcial <span id="count-parcial">(0)</span></div>
+  <div id="last-updated"></div>
+</div>
+<div id="map-wrap">
+  <div id="map"></div>
+  <button class="map-btn" id="refresh-btn">⟳ Actualizar</button>
+  <button class="map-btn" id="locate-btn">◎ Mi ubicación</button>
+  <button class="map-btn" id="measure-btn">↔ Medir km</button>
+  <div id="measure-panel">
+    <strong id="measure-distance">0.00 km</strong>
+    <button class="small-btn" id="measure-undo">Deshacer</button>
+    <button class="small-btn" id="measure-clear">Limpiar</button>
+    <button class="small-btn" id="measure-close">Cerrar</button>
+    <div class="measure-help">Toca el mapa para agregar tramos. La distancia total se calcula en kilómetros.</div>
+  </div>
+  <div class="placing-banner" id="placing-banner"><span>Toca el mapa para ubicar el corte</span><button id="placing-cancel">Cancelar</button></div>
+  <button id="fab-add">＋ Agregar corte</button>
+  <div class="toast" id="toast"></div>
+</div>
+</div>
+
+<div class="modal" id="password-modal"><div class="sheet">
+  <h2 id="password-title">Ingresa la contraseña</h2>
+  <div class="field"><input type="password" id="password-input" placeholder="Contraseña" autocomplete="off"></div>
+  <div id="password-error" style="display:none;color:#e06a56;font-size:12px;font-weight:800;margin-bottom:8px">Contraseña incorrecta</div>
+  <div class="actions"><button class="btn secondary" id="password-cancel">Cancelar</button><button class="btn primary" id="password-confirm">Confirmar</button></div>
+</div></div>
+
+<div class="modal" id="location-modal"><div class="sheet">
+  <h2>Ubicación del nuevo corte</h2>
+  <div class="actions">
+    <button class="btn primary" id="choose-map">⌖ Tocar mapa</button>
+    <button class="btn secondary" id="choose-current">◎ Usar mi ubicación</button>
+  </div>
+  <div class="actions"><button class="btn secondary" id="location-cancel">Cancelar</button></div>
+</div></div>
+
+<div class="modal" id="editor-modal"><div class="sheet">
+  <h2 id="editor-title">Nuevo corte</h2>
+  <div class="coord-box" id="editor-coords"></div>
+  <div class="field" style="margin-top:12px">
+    <label>Estado</label>
+    <div class="type-row">
+      <button class="type-btn" data-type="total"><span class="dot" style="background:#D14A34"></span>Corte total</button>
+      <button class="type-btn" data-type="parcial"><span class="dot" style="background:#E4A73B"></span>Corte parcial</button>
+    </div>
+  </div>
+  <div class="field"><label>Título</label><input id="title-input" maxlength="80" placeholder="Ej. Corte 35"></div>
+  <div class="field"><label>Descripción / estado del terreno</label><textarea id="note-input" maxlength="1000" placeholder="Detalle del corte, maquinaria, condición, observaciones, etc."></textarea></div>
+  <div class="field">
+    <div class="photo-head"><label style="margin:0">Evidencia fotográfica</label><span class="photo-count" id="photo-count">0 / 50</span></div>
+    <input id="photo-input" type="file" accept="image/*" multiple style="width:100%;padding:9px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text)">
+    <div style="font-size:10px;color:var(--dim);margin:5px 0 8px">Máximo 50 imágenes por corte. Puedes agregar, reemplazar o eliminar fotografías individualmente.</div>
+    <div class="photo-grid" id="photo-grid"></div>
+  </div>
+  <div class="actions">
+    <button class="btn secondary" id="editor-move">Mover ubicación</button>
+    <button class="btn secondary" id="editor-cancel">Cancelar</button>
+    <button class="btn primary" id="editor-save">Guardar</button>
+  </div>
+</div></div>
+
+<div class="lightbox" id="lightbox">
+  <button class="lb-close" id="lb-close">×</button>
+  <button class="lb-nav lb-prev" id="lb-prev">‹</button>
+  <img id="lb-image" alt="Evidencia ampliada">
+  <button class="lb-nav lb-next" id="lb-next">›</button>
+  <div id="lb-count"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-storage-compat.js"></script>
+<script>
+(function(){
+'use strict';
+
+var PASSWORD_HASH='5659985feba9f7baedd65e79da1f74e0ef298b5d4806c42bd82dbda38569cc74';
+var STORAGE_KEY='road-closure-markers-v3';
+var SEED_MARKERS=[{"id":"r1v3_corte_01","number":1,"title":"Corte 1","lat":-22.06107187207966,"lng":-70.1834006887391,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_02","number":2,"title":"Corte 2","lat":-22.05720287626703,"lng":-70.18338438278431,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_03","number":3,"title":"Corte 3","lat":-22.04835693789151,"lng":-70.18413525065165,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_04","number":4,"title":"Corte 4","lat":-22.0451323242198,"lng":-70.18548837150342,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_05","number":5,"title":"Corte 5","lat":-22.03879884844546,"lng":-70.18689649848378,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_06","number":6,"title":"Corte 6","lat":-22.02873724031888,"lng":-70.18961178648236,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_07","number":7,"title":"Corte 7","lat":-22.02350295812672,"lng":-70.1928419171467,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_08","number":8,"title":"Corte 8","lat":-22.01875944201756,"lng":-70.19350788150138,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_09","number":9,"title":"Corte 9","lat":-22.01208436026503,"lng":-70.19507564415679,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_10","number":10,"title":"Corte 10","lat":-22.00814560123235,"lng":-70.18628969410908,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_11","number":11,"title":"Corte 11","lat":-21.99991580280658,"lng":-70.18387075387929,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_12","number":12,"title":"Corte 12","lat":-21.99247713371025,"lng":-70.18180543026676,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_13","number":13,"title":"Corte 13","lat":-21.99055555555556,"lng":-70.18144444444445,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_14","number":14,"title":"Corte 14","lat":-21.98375,"lng":-70.18130555555555,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_15","number":15,"title":"Corte 15","lat":-21.97175762025547,"lng":-70.17792136626726,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_16","number":16,"title":"Corte 16","lat":-21.96549299027849,"lng":-70.17241718817156,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_17","number":17,"title":"Corte 17","lat":-21.96436810437956,"lng":-70.17195605390833,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_18","number":18,"title":"Corte 18","lat":-21.9565645025891,"lng":-70.17301696911662,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_19","number":19,"title":"Corte 19","lat":-21.95323071776048,"lng":-70.17422829391154,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_20","number":20,"title":"Corte 20","lat":-21.95131546566176,"lng":-70.17341842700995,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_21","number":21,"title":"Corte 21","lat":-21.94959828515484,"lng":-70.17297724778284,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_22","number":22,"title":"Corte 22","lat":-21.94767850221577,"lng":-70.17238835334824,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_23","number":23,"title":"Corte 23","lat":-21.9450338444787,"lng":-70.17154838080071,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_24","number":24,"title":"Corte 24","lat":-21.94261891286038,"lng":-70.17085530238137,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_25","number":25,"title":"Corte 25","lat":-21.94048461627834,"lng":-70.17015032971811,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_26","number":26,"title":"Corte 26","lat":-21.86936681743224,"lng":-70.14895218705014,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_27","number":27,"title":"Corte 27","lat":-21.86207615943408,"lng":-70.14737762776232,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_28","number":28,"title":"Corte 28","lat":-21.84009031692253,"lng":-70.14407796043227,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_29","number":29,"title":"Corte 29","lat":-21.82944790875894,"lng":-70.14259506308146,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_30","number":30,"title":"Corte 30","lat":-21.81591411482855,"lng":-70.14509108255055,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_31","number":31,"title":"Corte 31","lat":-21.80889943533564,"lng":-70.1416788492551,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_32","number":32,"title":"Corte 32","lat":-21.80818076681396,"lng":-70.14022990113673,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_33","number":33,"title":"Corte 33","lat":-21.80576754149861,"lng":-70.14054811666301,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_34","number":34,"title":"Corte 34","lat":-21.78831719054087,"lng":-70.14532757171642,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_35","number":35,"title":"Corte 35","lat":-21.78237610467224,"lng":-70.14850473053156,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_36","number":36,"title":"Corte 36","lat":-21.59800597566957,"lng":-70.09600848505261,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_37","number":37,"title":"Corte 37","lat":-21.59364985310276,"lng":-70.093824778149,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_38","number":38,"title":"Corte 38","lat":-21.59206493231369,"lng":-70.09301715300823,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_39","number":39,"title":"Corte 39","lat":-21.57947955855082,"lng":-70.0925041090485,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_40","number":40,"title":"Corte 40","lat":-21.57783386113965,"lng":-70.0925938937551,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_41","number":41,"title":"Corte 41","lat":-21.57597050875448,"lng":-70.09257417022496,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_42","number":42,"title":"Corte 42","lat":-21.57537107574906,"lng":-70.09236743076207,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_43","number":43,"title":"Corte 43","lat":-21.56938080762617,"lng":-70.0899649878603,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_44","number":44,"title":"Corte 44","lat":-21.54970011938447,"lng":-70.0860486185567,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true},{"id":"r1v3_corte_45","number":45,"title":"Corte 45","lat":-21.54916887488837,"lng":-70.08583420158241,"type":"total","note":"","photos":[],"timestamp":"2026-08-27T00:00:00.000Z","seed":true}];
+var ROUTE_REFERENCE=[];
+var ROUTE_DATUM={lat:-22.005858333333,lng:-70.186483333333,km:199.580};
+
+var FIREBASE_CONFIG={
+  apiKey:"REEMPLAZAR_API_KEY",
+  authDomain:"REEMPLAZAR_PROJECT_ID.firebaseapp.com",
+  databaseURL:"https://REEMPLAZAR_PROJECT_ID-default-rtdb.firebaseio.com",
+  projectId:"REEMPLAZAR_PROJECT_ID",
+  storageBucket:"REEMPLAZAR_PROJECT_ID.appspot.com",
+  messagingSenderId:"REEMPLAZAR_MESSAGING_SENDER_ID",
+  appId:"REEMPLAZAR_APP_ID"
+};
+
+var map=L.map('map',{minZoom:6,maxZoom:20,zoomControl:false,attributionControl:false});
+L.control.attribution({position:'bottomleft'}).addTo(map);
+
+var imagery=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Esri, Maxar, Earthstar Geographics'});
+var transport=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',{maxZoom:19});
+var places=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19});
+var localLabels=L.tileLayer('https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:20,attribution:'OpenStreetMap contributors · CARTO'});
+var osm=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'OpenStreetMap contributors'});
+imagery.addTo(map); transport.addTo(map); places.addTo(map); localLabels.addTo(map);
+var layerControl=L.control.layers(
+  {'Híbrido satelital':imagery,'Mapa detallado OSM':osm},
+  {'Rutas y caminos':transport,'Nombres Esri':places,'Caletas / playas / lugares':localLabels},
+  {position:'bottomright'}
+).addTo(map);
+
+var seedBounds=L.latLngBounds(SEED_MARKERS.map(function(m){return [m.lat,m.lng]}));
+map.fitBounds(seedBounds.pad(.12));
+
+var markersLayer=L.layerGroup().addTo(map);
+var measureLayer=L.layerGroup().addTo(map);
+var routeReferenceLayer=L.layerGroup().addTo(map);
+var routeReferenceLine=L.polyline([],{
+  weight:5,
+  opacity:.72,
+  interactive:false
+}).addTo(routeReferenceLayer);
+if(typeof layerControl!=='undefined'){layerControl.addOverlay(routeReferenceLayer,'Eje real Ruta 1 / kilometraje');}
+var datumMarker=L.circleMarker([ROUTE_DATUM.lat,ROUTE_DATUM.lng],{
+  radius:6,weight:2,fillOpacity:.9
+}).bindTooltip('Datum km '+ROUTE_DATUM.km.toFixed(3).replace('.',','),{
+  permanent:false,direction:'top',className:'route-ref-label'
+}).addTo(routeReferenceLayer);
+var routeReady=false;
+var routeLoading=false;
+var routeCumKm=[];
+var datumChainKm=null;
+var measurePoints=[], measureLine=null, measureMode=false;
+var lastData=[], isAuthenticated=false, authResolve=null;
+var pendingLatLng=null, selectedType='total', editingId=null, editingOriginal=null, editorPhotos=[];
+var moveEditing=false;
+var userMarker=null,userAccuracy=null,userWatch=null;
+var lightboxPhotos=[],lightboxIndex=0;
+
+var firebaseReady=false,storageReady=false,markersRef=null,storageRoot=null;
+
+function configured(){return FIREBASE_CONFIG.apiKey.indexOf('REEMPLAZAR_')!==0 && FIREBASE_CONFIG.projectId.indexOf('REEMPLAZAR_')!==0 && FIREBASE_CONFIG.databaseURL.indexOf('REEMPLAZAR_')===-1}
+function initFirebase(){
+  if(!configured()) return false;
+  try{
+    if(!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+    markersRef=firebase.database().ref('road-closure-markers-v3');
+    firebaseReady=true;
+    try{storageRoot=firebase.storage().ref();storageReady=true}catch(e){storageReady=false}
+    return true;
+  }catch(e){console.error(e);return false}
+}
+
+function escapeHtml(v){var d=document.createElement('div');d.textContent=String(v==null?'':v);return d.innerHTML}
+function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.remove('show')},2600)}
+function sha256(text){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)).then(function(buf){return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,'0')}).join('')})}
+function formatDate(iso){try{return new Date(iso).toLocaleString('es-CL',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
+function dms(v,isLat){var a=Math.abs(v),deg=Math.floor(a),mf=(a-deg)*60,min=Math.floor(mf),sec=(mf-min)*60;var h=isLat?(v<0?'S':'N'):(v<0?'W':'E');return deg+'° '+String(min).padStart(2,'0')+'′ '+sec.toFixed(2).padStart(5,'0')+'″ '+h}
+function hav(a,b){var R=6371,rad=Math.PI/180,dLat=(b.lat-a.lat)*rad,dLon=(b.lng-a.lng)*rad,x=Math.sin(dLat/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dLon/2)**2;return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))}
+
+
+function projectOnSegmentKm(p,a,b){
+  var lat0=((a.lat+b.lat+p.lat)/3)*Math.PI/180;
+  var kx=111.320*Math.cos(lat0), ky=110.574;
+  var ax=a.lng*kx, ay=a.lat*ky;
+  var bx=b.lng*kx, by=b.lat*ky;
+  var px=p.lng*kx, py=p.lat*ky;
+  var vx=bx-ax, vy=by-ay;
+  var wx=px-ax, wy=py-ay;
+  var vv=vx*vx+vy*vy;
+  var t=vv>0?(wx*vx+wy*vy)/vv:0;
+  t=Math.max(0,Math.min(1,t));
+  var qx=ax+t*vx, qy=ay+t*vy;
+  var dx=px-qx, dy=py-qy;
+  return {
+    t:t,
+    distanceKm:Math.sqrt(dx*dx+dy*dy),
+    lat:a.lat+t*(b.lat-a.lat),
+    lng:a.lng+t*(b.lng-a.lng)
+  };
+}
+
+function rebuildRouteMetrics(){
+  routeCumKm=[0];
+  for(var i=1;i<ROUTE_REFERENCE.length;i++){
+    routeCumKm.push(routeCumKm[i-1]+hav(ROUTE_REFERENCE[i-1],ROUTE_REFERENCE[i]));
+  }
+  var dp=projectToRoute({lat:ROUTE_DATUM.lat,lng:ROUTE_DATUM.lng});
+  datumChainKm=dp?dp.chainKm:null;
+}
+
+function projectToRoute(latlng){
+  if(!routeReady || ROUTE_REFERENCE.length<2)return null;
+  var best=null;
+  for(var i=0;i<ROUTE_REFERENCE.length-1;i++){
+    var a=ROUTE_REFERENCE[i], b=ROUTE_REFERENCE[i+1];
+    var pr=projectOnSegmentKm(latlng,a,b);
+    var seg=hav(a,b);
+    var chain=routeCumKm[i]+seg*pr.t;
+    if(!best || pr.distanceKm<best.distanceKm){
+      best={distanceKm:pr.distanceKm,chainKm:chain,lat:pr.lat,lng:pr.lng,segment:i};
+    }
+  }
+  return best;
+}
+
+function routeKilometerAt(latlng){
+  if(!routeReady || datumChainKm===null)return null;
+  var pr=projectToRoute(latlng);
+  if(!pr)return null;
+  return {
+    km:ROUTE_DATUM.km+(pr.chainKm-datumChainKm),
+    offsetKm:pr.distanceKm,
+    lat:pr.lat,
+    lng:pr.lng
+  };
+}
+
+function buildOsrmWaypoints(){
+  /*
+    Los puntos de corte NO se usan como waypoints obligatorios de la ruta.
+    Algunos pueden quedar sobre accesos o caminos laterales (por ejemplo,
+    el ramal hacia Caleta Guanillos), provocando una ida y vuelta que suma
+    kilómetros que no corresponden al eje principal de Ruta 1.
+
+    Para reconstruir el eje continuo de la carretera principal usamos solo:
+    1) extremo sur del conjunto,
+    2) datum conocido km 199,580,
+    3) extremo norte del conjunto.
+  */
+  var ordered=SEED_MARKERS.slice().sort(function(a,b){return a.lat-b.lat;});
+  var south=ordered[0];
+  var north=ordered[ordered.length-1];
+
+  return [
+    {lat:south.lat,lng:south.lng},
+    {lat:ROUTE_DATUM.lat,lng:ROUTE_DATUM.lng},
+    {lat:north.lat,lng:north.lng}
+  ];
+}
+
+function loadRealRoadGeometry(){
+  if(routeLoading || routeReady)return Promise.resolve(routeReady);
+  routeLoading=true;
+  toast('Cargando eje real de Ruta 1…');
+
+  var pts=buildOsrmWaypoints();
+  var coords=pts.map(function(p){
+    return p.lng.toFixed(7)+','+p.lat.toFixed(7);
+  }).join(';');
+
+  var url='https://router.project-osrm.org/route/v1/driving/'+coords+
+    '?overview=full&geometries=geojson&steps=false&continue_straight=true';
+
+  return fetch(url,{method:'GET',mode:'cors'})
+    .then(function(r){
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      return r.json();
+    })
+    .then(function(data){
+      if(!data || data.code!=='Ok' || !data.routes || !data.routes[0] ||
+         !data.routes[0].geometry || !Array.isArray(data.routes[0].geometry.coordinates)){
+        throw new Error('Geometría vial no disponible');
+      }
+
+      var geom=data.routes[0].geometry.coordinates;
+      ROUTE_REFERENCE=geom.map(function(c){return {lng:Number(c[0]),lat:Number(c[1])};});
+
+      if(ROUTE_REFERENCE.length<2)throw new Error('Geometría insuficiente');
+
+      routeReferenceLine.setLatLngs(
+        ROUTE_REFERENCE.map(function(p){return [p.lat,p.lng]})
+      );
+
+      routeReady=true;
+      rebuildRouteMetrics();
+
+      toast('Eje real de Ruta 1 cargado');
+      return true;
+    })
+    .catch(function(err){
+      console.error('No se pudo cargar el eje real de Ruta 1:',err);
+      routeReady=false;
+      ROUTE_REFERENCE=[];
+      routeReferenceLine.setLatLngs([]);
+      toast('No se pudo cargar la calzada de Ruta 1. Kilometraje deshabilitado.');
+      return false;
+    })
+    .finally(function(){
+      routeLoading=false;
+    });
+}
+
+function showRouteKilometer(latlng){
+  if(!routeReady){
+    toast(routeLoading?'La calzada aún se está cargando…':'Calzada no disponible. Toca Actualizar para reintentar.');
+    if(!routeLoading)loadRealRoadGeometry();
+    return;
+  }
+  var r=routeKilometerAt(latlng);
+  if(!r)return;
+  var kmText=r.km.toFixed(3).replace('.',',');
+  var offsetM=Math.round(r.offsetKm*1000);
+  var warning=r.offsetKm>0.50
+    ? '<div style="margin-top:6px;color:#E4A73B;font-size:10px;font-weight:800">El punto está a '+offsetM+' m del eje de referencia.</div>'
+    : '<div style="margin-top:6px;color:#A89C89;font-size:10px">Distancia al eje: '+offsetM+' m</div>';
+  L.popup({closeButton:true,maxWidth:260})
+    .setLatLng([r.lat,r.lng])
+    .setContent(
+      '<div class="popup-title">Ruta 1 · km '+kmText+'</div>'+
+      '<div class="popup-note">Progresiva calculada sobre la calzada principal de Ruta 1 desde el datum km 199,580, excluyendo ramales laterales como el acceso a Caleta Guanillos.</div>'+
+      '<div class="popup-coords">'+escapeHtml(dms(r.lat,true))+'<br>'+escapeHtml(dms(r.lng,false))+'</div>'+
+      warning
+    )
+    .openOn(map);
+}
+
+function localLoad(){try{var raw=localStorage.getItem(STORAGE_KEY);if(!raw)return SEED_MARKERS.slice();var a=JSON.parse(raw);return Array.isArray(a)?a:SEED_MARKERS.slice()}catch(e){return SEED_MARKERS.slice()}}
+function localSave(data){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));return true}catch(e){toast('Almacenamiento local lleno; configura Firebase para fotos y uso compartido');return false}}
+function normalizeSeed(data){
+  var byId={};(data||[]).forEach(function(m){if(m&&m.id)byId[m.id]=m});
+  SEED_MARKERS.forEach(function(s){if(!byId[s.id]){data.push(JSON.parse(JSON.stringify(s)))}});
+  return data;
+}
+function loadData(){
+  if(!firebaseReady||!markersRef)return Promise.resolve(normalizeSeed(localLoad()));
+  return markersRef.once('value').then(function(s){
+    var v=s.val()||{},data=Object.keys(v).map(function(id){var m=v[id]||{};m.id=m.id||id;return m});
+    if(!data.length) data=SEED_MARKERS.slice();
+    else data=normalizeSeed(data);
+    return data;
+  }).catch(function(){return normalizeSeed(localLoad())});
+}
+function saveData(data){
+  if(!firebaseReady||!markersRef)return Promise.resolve(localSave(data));
+  var o={};data.forEach(function(m){o[m.id]=m});
+  return markersRef.set(o).then(function(){return true}).catch(function(e){console.error(e);return false});
+}
+
+function markerIcon(m){
+  var color=m.type==='parcial'?'#E4A73B':'#D14A34';
+  var label=m.number?String(m.number):'+';
+  return L.divIcon({className:'custom-marker-icon',html:'<div class="marker-pin" style="background:'+color+'"><span>'+escapeHtml(label)+'</span></div>',iconSize:[34,34],iconAnchor:[17,31],popupAnchor:[0,-27]});
+}
+function photosPreviewHtml(photos,m){
+  if(!Array.isArray(photos)||!photos.length)return '';
+  var shown=photos.slice(0,6);
+  return '<div class="popup-photo-strip">'+shown.map(function(p,i){return '<button class="popup-img" data-id="'+escapeHtml(m.id)+'" data-i="'+i+'"><img src="'+escapeHtml(p.url)+'" alt="Foto '+(i+1)+'"></button>'}).join('')+'</div><div style="font-size:10px;color:#A89C89;margin-top:4px">📷 '+photos.length+' imagen'+(photos.length===1?'':'es')+(photos.length>6?' · toca para ver galería':'')+'</div>';
+}
+function render(data){
+  lastData=(data||[]).slice().sort(function(a,b){return (a.number||9999)-(b.number||9999) || a.lat-b.lat});
+  markersLayer.clearLayers();
+  var total=0,parcial=0;
+  lastData.forEach(function(m){
+    if(typeof m.lat!=='number'||typeof m.lng!=='number')return;
+    if(m.type==='parcial')parcial++;else total++;
+    var marker=L.marker([m.lat,m.lng],{icon:markerIcon(m),riseOnHover:true});
+    var typeLabel=m.type==='parcial'?'Corte parcial':'Corte total';
+    var html='<div><div class="popup-title">'+escapeHtml(m.title||('Corte '+(m.number||'')))+'</div>'+
+      '<div class="popup-type" style="color:'+(m.type==='parcial'?'#E4A73B':'#D14A34')+'">'+typeLabel+'</div>'+
+      (m.note?'<div class="popup-note">'+escapeHtml(m.note).replace(/\n/g,'<br>')+'</div>':'')+
+      photosPreviewHtml(m.photos||[],m)+
+      '<div class="popup-coords">'+escapeHtml(dms(m.lat,true))+'<br>'+escapeHtml(dms(m.lng,false))+'</div>'+
+      '<div style="font-size:10px;color:#A89C89">'+formatDate(m.timestamp)+'</div>'+
+      '<div class="popup-actions"><button class="edit-btn" data-edit="'+escapeHtml(m.id)+'">Editar</button><button class="delete-btn" data-del="'+escapeHtml(m.id)+'">Eliminar</button></div></div>';
+    marker.bindPopup(html);
+    marker.on('popupopen',function(){
+      var eb=document.querySelector('[data-edit="'+CSS.escape(m.id)+'"]'); if(eb)eb.onclick=function(){requestAuth('editar el corte').then(function(ok){if(ok)openEditor(m)})};
+      var db=document.querySelector('[data-del="'+CSS.escape(m.id)+'"]'); if(db)db.onclick=function(){deleteMarker(m)};
+      document.querySelectorAll('.popup-img[data-id="'+CSS.escape(m.id)+'"]').forEach(function(b){b.onclick=function(){openLightbox(m.photos||[],Number(b.dataset.i||0))}});
+    });
+    marker.addTo(markersLayer);
+  });
+  document.getElementById('count-total').textContent='('+total+')';
+  document.getElementById('count-parcial').textContent='('+parcial+')';
+}
+function refresh(){
+  return loadData().then(function(data){render(data);document.getElementById('last-updated').textContent='Actualizado '+new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'});return data});
+}
+
+function requestAuth(label){
+  if(isAuthenticated)return Promise.resolve(true);
+  return new Promise(function(resolve){authResolve=resolve;document.getElementById('password-title').textContent='Contraseña para '+label;document.getElementById('password-input').value='';document.getElementById('password-error').style.display='none';document.getElementById('password-modal').classList.add('show');setTimeout(function(){document.getElementById('password-input').focus()},50)});
+}
+document.getElementById('password-confirm').onclick=function(){sha256(document.getElementById('password-input').value.trim()).then(function(h){if(h===PASSWORD_HASH){isAuthenticated=true;document.getElementById('password-modal').classList.remove('show');var r=authResolve;authResolve=null;if(r)r(true)}else document.getElementById('password-error').style.display='block'})};
+document.getElementById('password-cancel').onclick=function(){document.getElementById('password-modal').classList.remove('show');var r=authResolve;authResolve=null;if(r)r(false)};
+document.getElementById('password-input').addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('password-confirm').click()});
+
+function nextNumber(){var nums=lastData.map(function(m){return Number(m.number)||0});return Math.max.apply(null,[45].concat(nums))+1}
+function openEditor(marker){
+  editingOriginal=marker?JSON.parse(JSON.stringify(marker)):null;
+  editingId=marker?marker.id:null;
+  pendingLatLng=marker?L.latLng(marker.lat,marker.lng):pendingLatLng;
+  selectedType=marker&&marker.type==='parcial'?'parcial':'total';
+  editorPhotos=marker&&Array.isArray(marker.photos)?marker.photos.map(function(p){return Object.assign({},p)}):[];
+  document.getElementById('editor-title').textContent=marker?'Editar '+(marker.title||'corte'):'Nuevo corte';
+  document.getElementById('title-input').value=marker?(marker.title||''):('Corte '+nextNumber());
+  document.getElementById('note-input').value=marker?(marker.note||''):'';
+  updateTypeButtons();updateEditorCoords();renderEditorPhotos();
+  document.getElementById('editor-modal').classList.add('show');
+}
+function updateTypeButtons(){document.querySelectorAll('.type-btn').forEach(function(b){b.classList.toggle('selected',b.dataset.type===selectedType)})}
+document.querySelectorAll('.type-btn').forEach(function(b){b.onclick=function(){selectedType=b.dataset.type;updateTypeButtons()}});
+function updateEditorCoords(){document.getElementById('editor-coords').innerHTML=pendingLatLng?('<strong>Ubicación</strong><br>'+escapeHtml(dms(pendingLatLng.lat,true))+'<br>'+escapeHtml(dms(pendingLatLng.lng,false))):'Ubicación no definida'}
+
+function fileToCompressed(file){
+ return new Promise(function(resolve,reject){if(!file.type||file.type.indexOf('image/')!==0)return reject();var r=new FileReader();r.onload=function(){var img=new Image();img.onload=function(){var max=1800,s=Math.min(1,max/Math.max(img.width,img.height)),w=Math.max(1,Math.round(img.width*s)),h=Math.max(1,Math.round(img.height*s)),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);c.toBlob(function(blob){if(!blob)return reject();resolve({blob:blob,preview:URL.createObjectURL(blob),newFile:true,name:(file.name||'foto').replace(/\.[^.]+$/,'')+'.jpg'})},'image/jpeg',.82)};img.onerror=reject;img.src=r.result};r.onerror=reject;r.readAsDataURL(file)})
+}
+function renderEditorPhotos(){
+ document.getElementById('photo-count').textContent=editorPhotos.length+' / 50';
+ var grid=document.getElementById('photo-grid');grid.innerHTML='';
+ editorPhotos.forEach(function(p,i){
+   var card=document.createElement('div');card.className='photo-card';
+   var img=document.createElement('img');img.src=p.preview||p.url;img.alt='Foto '+(i+1);img.onclick=function(){openLightbox(editorPhotos.map(function(x){return {url:x.preview||x.url}}),i)};
+   var tools=document.createElement('div');tools.className='photo-tools';
+   var rep=document.createElement('button');rep.type='button';rep.textContent='Reemplazar';rep.onclick=function(){var inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.onchange=function(){if(!inp.files||!inp.files[0])return;fileToCompressed(inp.files[0]).then(function(np){np.replacesPath=p.path||'';editorPhotos[i]=np;renderEditorPhotos()}).catch(function(){toast('No se pudo procesar la imagen')})};inp.click()};
+   var del=document.createElement('button');del.type='button';del.textContent='Eliminar';del.onclick=function(){editorPhotos.splice(i,1);renderEditorPhotos()};
+   tools.appendChild(rep);tools.appendChild(del);card.appendChild(img);card.appendChild(tools);grid.appendChild(card);
+ });
+}
+document.getElementById('photo-input').addEventListener('change',function(e){var files=Array.from(e.target.files||[]),room=50-editorPhotos.length;if(room<=0){toast('Este corte ya tiene 50 imágenes');e.target.value='';return}if(files.length>room){files=files.slice(0,room);toast('Solo se agregarán '+room+' imágenes')}Promise.all(files.map(fileToCompressed)).then(function(arr){editorPhotos=editorPhotos.concat(arr).slice(0,50);renderEditorPhotos();e.target.value=''}).catch(function(){toast('No se pudo procesar alguna imagen');e.target.value=''})});
+
+function uploadPhoto(markerId,p,index){
+  if(!p.newFile)return Promise.resolve(p);
+  if(!firebaseReady||!storageReady||!storageRoot){return new Promise(function(resolve,reject){var rr=new FileReader();rr.onload=function(){resolve({url:rr.result,path:'',local:true})};rr.onerror=reject;rr.readAsDataURL(p.blob)})}
+  var path='road-closure-evidence-v3/'+markerId+'/photo_'+Date.now()+'_'+index+'.jpg',ref=storageRoot.child(path);
+  return ref.put(p.blob,{contentType:'image/jpeg'}).then(function(){return ref.getDownloadURL()}).then(function(url){return {url:url,path:path,local:false}});
+}
+function deletePaths(paths){if(!storageReady||!storageRoot)return Promise.resolve();return Promise.all(paths.filter(Boolean).map(function(path){return storageRoot.child(path).delete().catch(function(){})})).then(function(){})}
+
+document.getElementById('editor-save').onclick=function(){
+ if(!pendingLatLng)return toast('Define una ubicación');
+ var title=document.getElementById('title-input').value.trim().slice(0,80)||('Corte '+nextNumber());
+ var note=document.getElementById('note-input').value.trim().slice(0,1000);
+ var id=editingId||('corte_'+Date.now()+'_'+Math.random().toString(36).slice(2,7));
+ var number=editingOriginal&&editingOriginal.number?editingOriginal.number:nextNumber();
+ var originalPaths=(editingOriginal&&editingOriginal.photos||[]).map(function(p){return p.path||''});
+ var keepPaths=editorPhotos.filter(function(p){return !p.newFile}).map(function(p){return p.path||''});
+ var removePaths=originalPaths.filter(function(p){return p&&keepPaths.indexOf(p)===-1});
+ editorPhotos.forEach(function(p){if(p.newFile&&p.replacesPath)removePaths.push(p.replacesPath)});
+ var btn=this;btn.disabled=true;btn.textContent='Guardando…';
+ Promise.all(editorPhotos.map(function(p,i){return uploadPhoto(id,p,i)})).then(function(uploaded){
+   var m={id:id,number:number,title:title,lat:Number(pendingLatLng.lat),lng:Number(pendingLatLng.lng),type:selectedType,note:note,photos:uploaded,timestamp:new Date().toISOString(),seed:!!(editingOriginal&&editingOriginal.seed)};
+   return loadData().then(function(data){data=data.filter(function(x){return x.id!==id});data.push(m);return saveData(data).then(function(ok){if(!ok)throw new Error('save');return deletePaths(Array.from(new Set(removePaths))).then(function(){render(data);document.getElementById('editor-modal').classList.remove('show');toast(editingId?'Corte actualizado':'Corte agregado')})})})
+ }).catch(function(e){console.error(e);toast('No se pudo guardar el corte o sus imágenes')}).finally(function(){btn.disabled=false;btn.textContent='Guardar'})
+};
+document.getElementById('editor-cancel').onclick=function(){document.getElementById('editor-modal').classList.remove('show')};
+document.getElementById('editor-move').onclick=function(){document.getElementById('editor-modal').classList.remove('show');moveEditing=true;document.getElementById('placing-banner').classList.add('show')};
+
+function deleteMarker(m){
+  requestAuth('eliminar el corte').then(function(ok){
+    if(!ok) return;
+    loadData().then(function(data){
+      var updated=data.filter(function(x){return x.id!==m.id});
+      return saveData(updated).then(function(saved){
+        if(!saved) return;
+        render(updated);
+        return deletePaths((m.photos||[]).map(function(p){return p.path||''})).then(function(){
+          toast('Corte eliminado');
+        });
+      });
+    });
+  });
+}
+
+document.getElementById('fab-add').onclick=function(){requestAuth('agregar un corte').then(function(ok){if(ok)document.getElementById('location-modal').classList.add('show')})};
+document.getElementById('location-cancel').onclick=function(){document.getElementById('location-modal').classList.remove('show')};
+document.getElementById('choose-map').onclick=function(){document.getElementById('location-modal').classList.remove('show');pendingLatLng=null;editingId=null;editingOriginal=null;moveEditing=false;document.getElementById('placing-banner').classList.add('show')};
+document.getElementById('choose-current').onclick=function(){document.getElementById('location-modal').classList.remove('show');locateOnce(function(ll){pendingLatLng=ll;editingId=null;editingOriginal=null;openEditor(null)})};
+document.getElementById('placing-cancel').onclick=function(){moveEditing=false;document.getElementById('placing-banner').classList.remove('show');if(editingOriginal)openEditor(editingOriginal)};
+
+map.on('click',function(e){
+ if(measureMode){measurePoints.push(e.latlng);drawMeasure();return}
+ if(document.getElementById('placing-banner').classList.contains('show')){
+   pendingLatLng=e.latlng;
+   document.getElementById('placing-banner').classList.remove('show');
+   if(moveEditing&&editingOriginal){
+     moveEditing=false;
+     openEditor(Object.assign({},editingOriginal,{lat:e.latlng.lat,lng:e.latlng.lng}));
+     pendingLatLng=e.latlng;
+     updateEditorCoords();
+   }else{
+     openEditor(null);
+   }
+   return;
+ }
+ showRouteKilometer(e.latlng);
+});
+
+function drawMeasure(){
+ measureLayer.clearLayers();var total=0;
+ for(var i=1;i<measurePoints.length;i++)total+=hav(measurePoints[i-1],measurePoints[i]);
+ if(measurePoints.length){measurePoints.forEach(function(p,i){L.circleMarker(p,{radius:5,weight:2,fillOpacity:.85}).bindTooltip(i===0?'Inicio':(i===measurePoints.length-1?total.toFixed(2)+' km':'')).addTo(measureLayer)});if(measurePoints.length>1)L.polyline(measurePoints,{weight:3,dashArray:'7,5'}).addTo(measureLayer)}
+ document.getElementById('measure-distance').textContent=total.toFixed(2)+' km';
+}
+function toggleMeasure(on){measureMode=on==null?!measureMode:on;document.getElementById('measure-panel').classList.toggle('show',measureMode);document.getElementById('measure-btn').textContent=measureMode?'↔ Midiendo…':'↔ Medir km';if(!measureMode){measurePoints=[];measureLayer.clearLayers();document.getElementById('measure-distance').textContent='0.00 km'}}
+document.getElementById('measure-btn').onclick=function(){toggleMeasure()};
+document.getElementById('measure-undo').onclick=function(){measurePoints.pop();drawMeasure()};
+document.getElementById('measure-clear').onclick=function(){measurePoints=[];drawMeasure()};
+document.getElementById('measure-close').onclick=function(){toggleMeasure(false)};
+
+function showUser(pos,center){var ll=L.latLng(pos.coords.latitude,pos.coords.longitude),acc=Number(pos.coords.accuracy||0);if(!userMarker)userMarker=L.marker(ll,{icon:L.divIcon({className:'user-location-icon',html:'<div class="user-location-dot"></div>',iconSize:[18,18],iconAnchor:[9,9]}),zIndexOffset:1000}).addTo(map);else userMarker.setLatLng(ll);userMarker.bindPopup('<strong>Mi ubicación</strong><div class="popup-coords">'+dms(ll.lat,true)+'<br>'+dms(ll.lng,false)+'</div><div style="font-size:10px">Precisión aprox. '+Math.round(acc)+' m</div>');if(acc>0){if(!userAccuracy)userAccuracy=L.circle(ll,{radius:acc,weight:1,fillOpacity:.08}).addTo(map);else{userAccuracy.setLatLng(ll);userAccuracy.setRadius(acc)}}if(center){map.setView(ll,16);userMarker.openPopup()}}
+function locateOnce(done){if(!navigator.geolocation)return toast('Geolocalización no disponible');toast('Buscando ubicación…');navigator.geolocation.getCurrentPosition(function(p){showUser(p,true);if(done)done(L.latLng(p.coords.latitude,p.coords.longitude))},function(e){toast(e.code===1?'Permiso de ubicación denegado':'No se pudo obtener la ubicación')},{enableHighAccuracy:true,timeout:15000,maximumAge:4000})}
+document.getElementById('locate-btn').onclick=function(){locateOnce();if(navigator.geolocation&&userWatch===null)userWatch=navigator.geolocation.watchPosition(function(p){showUser(p,false)},function(){},{enableHighAccuracy:true,maximumAge:5000})};
+
+function openLightbox(photos,index){lightboxPhotos=(photos||[]).map(function(p){return {url:p.url||p.preview}}).filter(function(p){return p.url});if(!lightboxPhotos.length)return;lightboxIndex=Math.max(0,Math.min(index||0,lightboxPhotos.length-1));updateLB();document.getElementById('lightbox').classList.add('show')}
+function updateLB(){document.getElementById('lb-image').src=lightboxPhotos[lightboxIndex].url;document.getElementById('lb-count').textContent=(lightboxIndex+1)+' / '+lightboxPhotos.length;document.getElementById('lb-prev').style.display=lightboxPhotos.length>1?'block':'none';document.getElementById('lb-next').style.display=lightboxPhotos.length>1?'block':'none'}
+function closeLB(){document.getElementById('lightbox').classList.remove('show');document.getElementById('lb-image').src=''}
+document.getElementById('lb-close').onclick=closeLB;document.getElementById('lightbox').onclick=function(e){if(e.target.id==='lightbox')closeLB()};document.getElementById('lb-prev').onclick=function(){lightboxIndex=(lightboxIndex-1+lightboxPhotos.length)%lightboxPhotos.length;updateLB()};document.getElementById('lb-next').onclick=function(){lightboxIndex=(lightboxIndex+1)%lightboxPhotos.length;updateLB()};
+
+document.getElementById('refresh-btn').onclick=function(){
+  routeReady=false;
+  ROUTE_REFERENCE=[];
+  routeReferenceLine.setLatLngs([]);
+  Promise.all([refresh(),loadRealRoadGeometry()]).then(function(){toast('Mapa actualizado')});
+};
+
+initFirebase();
+loadRealRoadGeometry();
+if(firebaseReady&&markersRef){
+ markersRef.on('value',function(s){var v=s.val()||{},data=Object.keys(v).map(function(id){var m=v[id]||{};m.id=m.id||id;return m});if(!data.length)data=SEED_MARKERS.slice();else data=normalizeSeed(data);render(data);document.getElementById('last-updated').textContent='En vivo · '+new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'})},function(){toast('Error de sincronización')})
+} else {
+ refresh();
+ setTimeout(function(){
+  if(routeReady)toast('Toca la calzada de Ruta 1 para consultar su kilómetro.');
+},1800);
+}
+window.addEventListener('resize',function(){map.invalidateSize(false)});
+})();
+</script>
+</body>
+</html>
